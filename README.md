@@ -10,28 +10,18 @@ Online / Microsoft 365**, use [`fess-ds-microsoft365`](https://github.com/codeli
 instead - this connector's OAuth support targets Azure ACS app-only authentication only (see
 [Authentication](#authentication)) and has no Microsoft Graph integration.
 
-## Download
-
-`pom.xml`'s `distributionManagement` declares that this artifact is published to
-`maven.codelibs.org` - `scpexe://maven.codelibs.org/var/www/maven/release` for releases,
-`.../snapshot` for snapshots - not Maven Central, with an in-repo comment explaining that Fess
-plugins are distributed through `maven.codelibs.org` deliberately, separately from the
-Central-hosted `fess-parent`/`fess`/`fess-crawler` SNAPSHOT deployments.
-
-> **Maintainer note - no download link below is established, please confirm one:** the previous
-> version of this README linked to
-> `https://repo1.maven.org/maven2/org/codelibs/fess/fess-ds-sharepoint/` (Maven Central), which the
-> `distributionManagement` above contradicts. This rewrite does not replace it with a new working
-> link, because the only alternative - `https://maven.codelibs.org/org/codelibs/fess/fess-ds-sharepoint/`
-> - is *inferred* from what `pom.xml` declares, not confirmed by a network check of what either host
-> actually serves, and there may be an older release history on Central from before this
-> `distributionManagement` override existed. Please confirm the correct download location and add
-> it here.
-
 ## Installation
 
-1. Download `fess-ds-sharepoint-X.X.X.jar`.
-2. Copy it to `$FESS_HOME/app/WEB-INF/lib` (or `/usr/share/fess/app/WEB-INF/lib`).
+Install it from the Fess admin UI, under System > Plugin, or place the jar
+manually:
+
+1. Download `fess-ds-sharepoint-X.X.X.jar` from the
+   [CodeLibs repository](https://maven.codelibs.org/release/org/codelibs/fess/fess-ds-sharepoint/)
+   (15.7.0 and earlier are on
+   [Maven Central](https://repo1.maven.org/maven2/org/codelibs/fess/fess-ds-sharepoint/)).
+2. Copy it to `$FESS_HOME/app/WEB-INF/plugin` (`/usr/share/fess/app/WEB-INF/plugin`
+   for a package install).
+3. Restart Fess.
 
 ## Quick Start
 
