@@ -530,6 +530,9 @@ public class SharePointDataStore extends AbstractDataStore {
         if (paramMap.containsKey("role.skip")) {
             config.setSkipRole(Boolean.parseBoolean(paramMap.getAsString("role.skip")));
         }
+        if (paramMap.containsKey("role.azure.local_part")) {
+            config.setAzureLocalPartRole(Boolean.parseBoolean(paramMap.getAsString("role.azure.local_part")));
+        }
         config.setIgnoreError(Constants.TRUE.equalsIgnoreCase(paramMap.getAsString(IGNORE_ERROR, Constants.FALSE)));
         if (paramMap.containsKey(PROXY_HOST)) {
             config.setProxyHost(paramMap.getAsString(PROXY_HOST));

@@ -823,6 +823,7 @@ public class SharePointCrawler implements Closeable {
         RuntimeException lastFailure = null;
         while (retryCount <= config.getRetryLimit() && !stopRequested.getAsBoolean()) {
             try {
+                crawl.setAzureLocalPartRole(config.isAzureLocalPartRole());
                 final Map<String, Object> dataMap = crawl.doCrawl(dataConfig, crawlingQueue);
                 crawlerStatsHelper.record(statsKey, StatsAction.ACCESSED);
                 if (dataMap != null) {
@@ -1163,6 +1164,7 @@ public class SharePointCrawler implements Closeable {
         private List<String> listContentIncludeFields = new ArrayList<>();
         private List<String> listContentExcludeFields = new ArrayList<>();
         private boolean skipRole = false;
+        private boolean azureLocalPartRole = true;
         private List<String> excludeList = new ArrayList<>();
         private List<String> excludeFolder = new ArrayList<>();
         private boolean ignoreError = false;
@@ -1784,6 +1786,24 @@ public class SharePointCrawler implements Closeable {
          */
         public void setSkipRole(final boolean skipRole) {
             this.skipRole = skipRole;
+        }
+
+        /**
+         * Returns whether an Azure AD account also gets the role of the part of its name before '@'.
+         *
+         * @return true if it does
+         */
+        public boolean isAzureLocalPartRole() {
+            return azureLocalPartRole;
+        }
+
+        /**
+         * Sets whether an Azure AD account also gets the role of the part of its name before '@'.
+         *
+         * @param azureLocalPartRole false to give the account only the role of its full name
+         */
+        public void setAzureLocalPartRole(final boolean azureLocalPartRole) {
+            this.azureLocalPartRole = azureLocalPartRole;
         }
 
         /**

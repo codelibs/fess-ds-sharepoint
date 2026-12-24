@@ -111,6 +111,21 @@ public class SharePointDataStoreTest extends UnitDsTestCase {
         assertEquals("url param is required.", e.getMessage());
     }
 
+    @Test
+    public void test_createCrawler_azureLocalPartRoleIsOnByDefaultAndCanBeTurnedOff() throws Exception {
+        final DataStoreParams paramMap = new DataStoreParams();
+        paramMap.put("url", "http://localhost/");
+        paramMap.put("site.name", "test");
+
+        try (SharePointCrawler crawler = dataStore.createCrawler(paramMap)) {
+            assertTrue(crawler.getCrawlerConfig().isAzureLocalPartRole());
+        }
+        paramMap.put("role.azure.local_part", "false");
+        try (SharePointCrawler crawler = dataStore.createCrawler(paramMap)) {
+            assertFalse(crawler.getCrawlerConfig().isAzureLocalPartRole());
+        }
+    }
+
     /**
      * {@code auth.ntlm.domain} and {@code auth.ntlm.workstation} must reach the crawler config.
      * Before they existed the credential was built with both hardcoded to null, so an operator had

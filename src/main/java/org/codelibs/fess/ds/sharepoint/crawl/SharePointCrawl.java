@@ -47,6 +47,9 @@ public abstract class SharePointCrawl {
     /** The statistics key object for tracking crawl statistics. */
     protected StatsKeyObject statsKey;
 
+    /** Whether an Azure AD account also gets the role of the part before '@'. */
+    private boolean azureLocalPartRole = true;
+
     /**
      * Creates a new SharePointCrawl instance.
      *
@@ -64,6 +67,24 @@ public abstract class SharePointCrawl {
      * @return a map containing the crawled data
      */
     public abstract Map<String, Object> doCrawl(final DataConfig dataConfig, final Queue<SharePointCrawl> crawlingQueue);
+
+    /**
+     * Sets whether an Azure AD account also gets the role of the part of its name before '@'.
+     *
+     * @param azureLocalPartRole false to give the account only the role of its full name
+     */
+    public void setAzureLocalPartRole(final boolean azureLocalPartRole) {
+        this.azureLocalPartRole = azureLocalPartRole;
+    }
+
+    /**
+     * Returns whether an Azure AD account also gets the role of the part of its name before '@'.
+     *
+     * @return true if it does
+     */
+    public boolean isAzureLocalPartRole() {
+        return azureLocalPartRole;
+    }
 
     /**
      * Retrieves the roles for a list item.
@@ -124,11 +145,13 @@ public abstract class SharePointCrawl {
                 .map(GetListItemRoleResponse.User::getAzureAccount)
                 .map(systemHelper::getSearchRoleByUser)
                 .forEach(roles::add);
-        users.stream()
-                .filter(GetListItemRoleResponse.User::isAzureAccount)
-                .map(GetListItemRoleResponse.User::getAdAccountFromAzureAccount)
-                .map(systemHelper::getSearchRoleByUser)
-                .forEach(roles::add);
+        if (azureLocalPartRole) {
+            users.stream()
+                    .filter(GetListItemRoleResponse.User::isAzureAccount)
+                    .map(GetListItemRoleResponse.User::getAdAccountFromAzureAccount)
+                    .map(systemHelper::getSearchRoleByUser)
+                    .forEach(roles::add);
+        }
         securityGroups.stream()
                 .filter(GetListItemRoleResponse.SecurityGroup::isAzureAccount)
                 .map(GetListItemRoleResponse.SecurityGroup::getAzureAccount)

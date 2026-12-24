@@ -55,12 +55,17 @@ public class SharePointCrawlRoleTest extends UnitDsTestCase {
     }
 
     private List<String> getItemRoles(final GetListItemRoleResponse response) {
+        return getItemRoles(response, true);
+    }
+
+    private List<String> getItemRoles(final GetListItemRoleResponse response, final boolean azureLocalPartRole) {
         final SharePointCrawl crawl = new SharePointCrawl(new StubClient(response)) {
             @Override
             public Map<String, Object> doCrawl(final DataConfig dataConfig, final Queue<SharePointCrawl> crawlingQueue) {
                 throw new UnsupportedOperationException("not used by this test");
             }
         };
+        crawl.setAzureLocalPartRole(azureLocalPartRole);
         return crawl.getItemRoles("list-id", "1", new HashMap<>(), false);
     }
 
@@ -88,6 +93,25 @@ public class SharePointCrawlRoleTest extends UnitDsTestCase {
         viaGroup.addSharePointGroup(group);
 
         assertEquals("the same user must get the same roles on both paths", directRoles, new HashSet<>(getItemRoles(viaGroup)));
+    }
+
+    @Test
+    public void test_azureUserGetsTheLocalPartRoleByDefault() {
+        final GetListItemRoleResponse response = new GetListItemRoleResponse();
+        response.addUser(azureUser());
+
+        assertEquals(Set.of("1foo@contoso.com", "1foo"), new HashSet<>(getItemRoles(response)));
+    }
+
+    @Test
+    public void test_localPartRoleCanBeLeftOut() {
+        final GetListItemRoleResponse response = new GetListItemRoleResponse();
+        final GetListItemRoleResponse.SharePointGroup group = new GetListItemRoleResponse.SharePointGroup("7", "Team");
+        group.addUser(new GetListItemRoleResponse.User("12", "Baz", "i:0#.f|membership|baz@contoso.com"));
+        response.addSharePointGroup(group);
+        response.addUser(azureUser());
+
+        assertEquals(Set.of("1foo@contoso.com", "1baz@contoso.com"), new HashSet<>(getItemRoles(response, false)));
     }
 
     @Test
