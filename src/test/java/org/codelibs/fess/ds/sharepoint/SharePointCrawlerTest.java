@@ -913,6 +913,34 @@ public class SharePointCrawlerTest extends UnitDsTestCase {
 
     // === number_of_threads ===
 
+    @Test
+    @Timeout(value = 30, unit = TimeUnit.SECONDS, threadMode = ThreadMode.SEPARATE_THREAD)
+    public void test_doCrawl_passesTheAzureLocalPartRoleSettingToTheCrawlUnit() throws Exception {
+        try (SharePointMockServer server = new SharePointMockServer()) {
+            server.onPathStatus(EMPTY_FOLDER_API, 200, "application/json", "{\"ItemCount\":0}");
+            server.start();
+            final CrawlerConfig config = emptyDocLibConfig(server);
+            config.setAzureLocalPartRole(false);
+            final List<Boolean> seen = new ArrayList<>();
+            try (SharePointCrawler crawler = new SharePointCrawler(config)) {
+                crawler.offerCrawlTargetForTest(new SharePointCrawl(null) {
+                    {
+                        statsKey = new StatsKeyObject("local-part");
+                    }
+
+                    @Override
+                    public Map<String, Object> doCrawl(final DataConfig dataConfig, final Queue<SharePointCrawl> crawlingQueue) {
+                        seen.add(isAzureLocalPartRole());
+                        return new HashMap<>(Map.of("id", "local-part"));
+                    }
+                });
+
+                assertEquals(List.of("local-part"), drain(crawler));
+            }
+            assertEquals(List.of(Boolean.FALSE), seen);
+        }
+    }
+
     /**
      * A crawl unit that produces exactly one document, identified by {@code id}, after running
      * {@code onCrawl}.

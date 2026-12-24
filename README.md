@@ -145,6 +145,7 @@ from the code, not from any prior documentation.
 | `sp.version` | none (⇒ SharePoint Online / 2016+ REST dialect) | No | Set to `2013` to switch to the XML/Atom, `GetXxxByServerRelativeUrl` API family for SharePoint 2013. See [Limitations](#limitations). |
 | `retry_limit` | `2` | No | Max retries per crawl unit on a SharePoint server/client exception. |
 | `role.skip` | `false` | No | Skip fetching per-item permissions entirely. See [Permissions](#permissions). |
+| `role.azure.local_part` | `true` | No | Whether an Azure AD account also gets the role of the part before `@`. See [Permissions](#permissions). |
 | `ignore_error` | `false` | No | Log and skip a file's content-extraction failure instead of failing the crawl target. See [ignore_error](#ignore_error) for why the default differs from sibling plugins. |
 | `default_permissions` | none | No | Comma-separated permission strings merged into every document's role list in addition to whatever SharePoint returned. |
 | `delete_old_docs` | core default `true` | No | Whether documents not refreshed this run are deleted. This plugin forces it to `false` for the current run when any crawl target failed, regardless of what is configured, so a partial crawl never deletes documents the failure prevented it from re-seeing. |
@@ -313,6 +314,11 @@ and mapped to Fess search roles:
   claim - so both an Entra-ID-style and an AD-style role are added for the same user. A security
   group flagged as Azure (by one of several claim-style prefixes, including the special
   `spo-grid-all-users` "everyone" group) is mapped the same way, under both forms.
+
+  The role of the part before `@` is the one which matches users who log in to Fess with their AD or
+  LDAP account name. If your users log in with the full name (`user@domain`), set
+  `role.azure.local_part=false` (default `true`) to give an Azure AD account only the role of its
+  full name, so that accounts which share the part before `@` do not share a role.
 - A **SharePoint group** has its own membership (users, security groups, nested groups) expanded
   recursively, with a visited-group guard to stop infinite recursion between groups that contain
   each other.
