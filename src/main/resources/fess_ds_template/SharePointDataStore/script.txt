@@ -1,0 +1,6 @@
+url=url
+title=title
+content=content
+digest=digest
+content_length=content.length()
+last_modified=last_modified
