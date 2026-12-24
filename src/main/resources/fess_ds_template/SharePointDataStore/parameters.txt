@@ -1,0 +1,5 @@
+url=
+site.name=
+auth.ntlm.user=
+auth.ntlm.password=
+default_permissions=
