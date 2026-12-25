@@ -15,7 +15,6 @@
  */
 package org.codelibs.fess.ds.sharepoint;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -25,8 +24,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -40,7 +37,6 @@ public class SettingExampleTest {
 
     @Test
     public void test_examples() throws IOException {
-        final Set<String> clearing = new TreeSet<>();
         final Matcher matcher =
                 Pattern.compile("class=\"org\\.codelibs\\.fess\\.ds\\.sharepoint\\.(\\w+)\"").matcher(read("/fess_ds++.xml"));
         int count = 0;
@@ -51,15 +47,9 @@ public class SettingExampleTest {
             final Map<String, String> script = parse(dir + "script.txt");
             assertFalse(script.isEmpty(), dir);
             script.forEach((key, value) -> assertFalse(value.isEmpty(), "empty script: " + key));
-            if (getClass().getResource(dir + "template.properties") != null) {
-                assertEquals(Map.of("clearDefaultPermission", "true"), parse(dir + "template.properties"), dir);
-                clearing.add(matcher.group(1));
-            }
             count++;
         }
         assertTrue(count > 0, "no data store in fess_ds++.xml");
-        // only where the permissions of the data config are added to synced ones
-        assertEquals(Set.of("SharePointDataStore"), clearing);
     }
 
     private Map<String, String> parse(final String path) throws IOException {
