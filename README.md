@@ -331,6 +331,12 @@ when SharePoint returned no role for the item at all - the case both `role.skip=
 returned nothing" produce. The final role list is the union of the data config's static Permission
 setting, the SharePoint-derived roles (unless skipped), and `default_permissions`, de-duplicated.
 
+**Warning:** remove `{role}guest` from the "Permissions" field of the data config. The admin console
+pre-fills it, and it is the role given to anonymous (not logged in) searchers. If it is left in place,
+it is added to the roles of every document along with the permissions from SharePoint, and SharePoint
+content becomes searchable without logging in. If documents that get no permission from SharePoint
+need an audience, set `default_permissions`.
+
 ## Additional Notes
 
 ### include_pattern / exclude_pattern
