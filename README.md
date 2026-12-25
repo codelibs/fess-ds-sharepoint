@@ -172,7 +172,6 @@ from the code, not from any prior documentation.
 | `created` | from the listing | from the listing | from the listing |
 | `mimetype` | always `text/html` | detected | detected |
 | `filetype` | derived from `mimetype` | derived from `mimetype` | derived from `mimetype` |
-| `role` | permission list, only if non-empty | permission list, only if non-empty | permission list, only if non-empty |
 | `list_name` | present | **absent** | present |
 | `list_id` | present | **absent** | present |
 | `item_id` | present | **absent** | present |
@@ -298,6 +297,10 @@ warning saying exactly this and naming `auth.ntlm.*` as the alternative; it does
 Use `auth.ntlm.*` for SharePoint 2013.
 
 ## Permissions
+
+The plugin sets the retrieved permissions on the documents itself. `role` cannot be referenced
+from scripts, so do not add `role=role` to the script (the script evaluation fails and the
+document is not indexed).
 
 `role.skip=true` (default `false`) skips fetching per-item permissions entirely: no
 `GetListItemRole` call is made, no `role` key is ever set for the item, and the document ends up
