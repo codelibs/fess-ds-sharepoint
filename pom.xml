@@ -163,7 +163,7 @@
 		<dependency>
 			<groupId>org.eclipse.jetty</groupId>
 			<artifactId>jetty-server</artifactId>
-			<version>12.0.36</version>
+			<version>12.1.16</version>
 			<scope>test</scope>
 		</dependency>
 		<!-- In-process KDC for KerberosAuthenticationTest. fess-parent pins no kerby version, so
