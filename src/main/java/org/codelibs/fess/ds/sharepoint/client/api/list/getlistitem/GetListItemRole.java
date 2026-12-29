@@ -52,6 +52,9 @@ public class GetListItemRole extends SharePointApi<GetListItemRoleResponse> {
      */
     private static final int MAX_PAGES = 100;
 
+    /** The ViewListItems bit of the lower 32 bits of a permission mask. */
+    private static final long VIEW_LIST_ITEMS = 0x1L;
+
     private String listId = null;
     private String itemId = null;
     private Map<String, GetListItemRoleResponse.SharePointGroup> sharePointGroupCache = null;
@@ -297,12 +300,39 @@ public class GetListItemRole extends SharePointApi<GetListItemRoleResponse> {
             if (roleTypeKindObj != null) {
                 final int roleTypeKind = (roleTypeKindObj instanceof Number) ? ((Number) roleTypeKindObj).intValue()
                         : Integer.parseInt(roleTypeKindObj.toString());
-                if (roleTypeKind > 1) {
+                final Object permissions = binding.get("BasePermissions");
+                final Object low = permissions instanceof Map ? ((Map<String, Object>) permissions).get("Low") : null;
+                if (grantsRead(roleTypeKind, low)) {
                     return false;
                 }
             }
         }
         return true;
+    }
+
+    /**
+     * Returns whether one permission level lets its principal read items.
+     *
+     * <p>The built-in levels above Guest do. A custom level has {@code RoleTypeKind} 0, so its
+     * permission mask decides: it must include ViewListItems. Guest (1, Limited Access) never does.
+     *
+     * @param roleTypeKind the RoleTypeKind of the permission level
+     * @param lowPermissions the Low part of its BasePermissions, as a number or a numeric string
+     * @return true if the permission level grants read access
+     */
+    protected static boolean grantsRead(final int roleTypeKind, final Object lowPermissions) {
+        if (roleTypeKind > 1) {
+            return true;
+        }
+        if (roleTypeKind != 0 || lowPermissions == null) {
+            return false;
+        }
+        try {
+            return (Long.parseLong(lowPermissions.toString().trim()) & VIEW_LIST_ITEMS) != 0;
+        } catch (final NumberFormatException e) {
+            logger.warn("Unreadable BasePermissions value: {}", lowPermissions, e);
+            return false;
+        }
     }
 
     /**
