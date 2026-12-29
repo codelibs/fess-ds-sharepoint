@@ -198,16 +198,7 @@ public class GetListItemRole2013 extends GetListItemRole {
         final XmlResponse xmlResponse = doXmlRequest(httpGet);
         final RoleDefinitionBindingsDocHandler docHandler = new RoleDefinitionBindingsDocHandler();
         xmlResponse.parseXml(docHandler);
-        final List<Integer> roleTypeKinds = docHandler.getRoleTypeKinds();
-        if (roleTypeKinds.isEmpty()) {
-            return true;
-        }
-        for (final int roleTypeKind : roleTypeKinds) {
-            if (roleTypeKind > 1) {
-                return false;
-            }
-        }
-        return true;
+        return !docHandler.isReadGranted();
     }
 
     @Override
@@ -547,14 +538,23 @@ public class GetListItemRole2013 extends GetListItemRole {
     static class RoleDefinitionBindingsDocHandler extends DefaultHandler {
         private final List<Integer> roleTypeKinds = new ArrayList<>();
 
+        private Integer roleTypeKind;
+
+        private String lowPermissions;
+
+        private boolean readGranted;
+
         private String fieldName;
 
         private final StringBuilder buffer = new StringBuilder(1000);
 
         @Override
         public void startElement(final String uri, final String localName, final String qName, final Attributes attributes) {
-            if ("d:RoleTypeKind".equals(qName)) {
-                fieldName = "RoleTypeKind";
+            if ("entry".equals(qName)) {
+                roleTypeKind = null;
+                lowPermissions = null;
+            } else if ("d:RoleTypeKind".equals(qName) || "d:Low".equals(qName)) {
+                fieldName = qName;
                 buffer.setLength(0);
             }
         }
@@ -570,12 +570,22 @@ public class GetListItemRole2013 extends GetListItemRole {
         public void endElement(final String uri, final String localName, final String qName) {
             if ("d:RoleTypeKind".equals(qName) && fieldName != null) {
                 try {
-                    roleTypeKinds.add(Integer.parseInt(buffer.toString().trim()));
+                    roleTypeKind = Integer.parseInt(buffer.toString().trim());
+                    roleTypeKinds.add(roleTypeKind);
                 } catch (final NumberFormatException e) {
                     // ignore
                 }
                 fieldName = null;
+            } else if ("d:Low".equals(qName) && fieldName != null) {
+                lowPermissions = buffer.toString();
+                fieldName = null;
+            } else if ("entry".equals(qName) && roleTypeKind != null && grantsRead(roleTypeKind, lowPermissions)) {
+                readGranted = true;
             }
+        }
+
+        boolean isReadGranted() {
+            return readGranted;
         }
 
         public List<Integer> getRoleTypeKinds() {

@@ -566,6 +566,41 @@ public class GetListItemRoleTest extends UnitDsTestCase {
                 + "\"PrincipalType\":1}]}";
     }
 
+    // === custom permission level (RoleTypeKind=0) tests ===
+
+    @Test
+    public void test_isLimitedAccessOnly_customLevelWithViewListItems() {
+        // Low is a string in the JSON response; 0x1 is ViewListItems
+        assertFalse(getListItemRole.isLimitedAccessOnly(createCustomRoleAssignment(0, "0", "1")));
+        assertFalse(getListItemRole.isLimitedAccessOnly(createCustomRoleAssignment(0, "432", "138612833")));
+        assertFalse(getListItemRole.isLimitedAccessOnly(createCustomRoleAssignment(0, 0, 4294967295L)));
+    }
+
+    @Test
+    public void test_isLimitedAccessOnly_customLevelWithoutViewListItems() {
+        assertTrue(getListItemRole.isLimitedAccessOnly(createCustomRoleAssignment(0, "0", "2")));
+        assertTrue(getListItemRole.isLimitedAccessOnly(createCustomRoleAssignment(0, "1", "0")));
+        assertTrue(getListItemRole.isLimitedAccessOnly(createCustomRoleAssignment(0, "0", "invalid")));
+    }
+
+    @Test
+    public void test_isLimitedAccessOnly_limitedAccessWithViewListItems() {
+        // RoleTypeKind=1 stays excluded whatever its permission mask says
+        assertTrue(getListItemRole.isLimitedAccessOnly(createCustomRoleAssignment(1, "0", "1")));
+    }
+
+    private Map<String, Object> createCustomRoleAssignment(final int roleTypeKind, final Object high, final Object low) {
+        final Map<String, Object> permissions = new HashMap<>();
+        permissions.put("High", high);
+        permissions.put("Low", low);
+        final Map<String, Object> binding = new HashMap<>();
+        binding.put("RoleTypeKind", roleTypeKind);
+        binding.put("BasePermissions", permissions);
+        final Map<String, Object> roleAssignment = new HashMap<>();
+        roleAssignment.put("RoleDefinitionBindings", List.of(binding));
+        return roleAssignment;
+    }
+
     private Map<String, Object> createRoleAssignment(final int... roleTypeKinds) {
         final Map<String, Object> roleAssignment = new HashMap<>();
         final List<Map<String, Object>> bindings = new ArrayList<>();

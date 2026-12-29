@@ -405,6 +405,40 @@ public class GetListItemRole2013Test extends UnitDsTestCase {
         return roleAssignmentsFeed(principalIds);
     }
 
+    @Test
+    public void test_customLevelWithViewListItemsIsKept() throws Exception {
+        assertEquals(1, executeWithBindings(customLevelFeed(0, 432L, 138612833L)).getUsers().size());
+    }
+
+    @Test
+    public void test_customLevelWithoutViewListItemsIsExcluded() throws Exception {
+        assertEquals(0, executeWithBindings(customLevelFeed(0, 1L, 2L)).getUsers().size());
+    }
+
+    @Test
+    public void test_limitedAccessWithViewListItemsIsExcluded() throws Exception {
+        assertEquals(0, executeWithBindings(customLevelFeed(1, 0L, 1L)).getUsers().size());
+    }
+
+    private GetListItemRole2013Response executeWithBindings(final String bindingsFeed) throws Exception {
+        try (SharePointMockServer server = new SharePointMockServer()) {
+            server.onPathQuery(roleAssignmentsPath(), "%24skip=0&%24top=200", XML, roleAssignmentsFeed("10"));
+            server.onPathStatus(memberPath("10"), 200, XML, member("10", "Alice", 1, "i:0#.f|membership|alice@example.com"));
+            server.onPathStatus(roleDefinitionBindingsPath("10"), 200, XML, bindingsFeed);
+            server.start();
+            return executeAgainst(server, new HashMap<>());
+        }
+    }
+
+    private static String customLevelFeed(final int roleTypeKind, final long high, final long low) {
+        return "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+                + "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:d=\"http://schemas.microsoft.com/ado/2007/08/dataservices\">"
+                + "<entry><content><m:properties xmlns:m=\"http://schemas.microsoft.com/ado/2007/08/dataservices/metadata\">"
+                + "<d:BasePermissions m:type=\"SP.BasePermissions\"><d:High m:type=\"Edm.Int64\">" + high
+                + "</d:High><d:Low m:type=\"Edm.Int64\">" + low + "</d:Low></d:BasePermissions>" + "<d:RoleTypeKind>" + roleTypeKind
+                + "</d:RoleTypeKind>" + "</m:properties></content></entry></feed>";
+    }
+
     private static String roleTypeKindFeed(final int roleTypeKind) {
         return "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
                 + "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:d=\"http://schemas.microsoft.com/ado/2007/08/dataservices\">"
