@@ -26,9 +26,11 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import org.codelibs.fess.app.service.FailureUrlService;
+import org.codelibs.fess.crawler.exception.CrawlingAccessException;
 import org.codelibs.fess.ds.sharepoint.util.SharePointMockServer;
 import org.codelibs.fess.entity.DataStoreParams;
 import org.codelibs.fess.exception.DataStoreCrawlingException;
+import org.codelibs.fess.exception.DataStoreException;
 import org.codelibs.fess.helper.CrawlerStatsHelper;
 import org.codelibs.fess.helper.CrawlingInfoHelper;
 import org.codelibs.fess.helper.SystemHelper;
@@ -138,6 +140,10 @@ public class SharePointDataStoreFailureTest extends UnitDsTestCase {
 
         @Override
         public FailureUrl store(final CrawlingConfig crawlingConfig, final String errorName, final String url, final Throwable e) {
+            // as the real service, which cannot look up a record by an empty URL
+            if (url == null || url.isEmpty()) {
+                throw new IllegalStateException("empty failure URL");
+            }
             recorded.add(new RecordedFailure(errorName, url, e));
             return null;
         }
@@ -394,5 +400,58 @@ public class SharePointDataStoreFailureTest extends UnitDsTestCase {
 
         assertEquals("the failed target must be recorded once", 1, recordingService.recorded.size());
         assertNotNull("the record must carry the throwable", recordingService.recorded.get(0).throwable);
+        assertEquals("SharePointDataStore", recordingService.recorded.get(0).url);
+    }
+
+    @Test
+    @Timeout(value = 60, threadMode = ThreadMode.SEPARATE_THREAD)
+    public void test_aCrawlingAccessExceptionWithoutAUrlIsRecordedAsAFailureUrl() {
+        final RecordingFailureUrlService recordingService = new RecordingFailureUrlService();
+        ComponentUtil.register(recordingService, FailureUrlService.class.getCanonicalName());
+
+        final SharePointDataStore dataStore = new SharePointDataStore() {
+            @Override
+            protected SharePointCrawler createCrawler(final DataStoreParams paramMap) {
+                return new StubSharePointCrawler(List.of()).failingOnceWith(new CrawlingAccessException("no url"));
+            }
+        };
+        dataStore.store(dataConfig(), new CapturingIndexUpdateCallback(), paramMapWithSession());
+
+        assertEquals(1, recordingService.recorded.size());
+        assertEquals("SharePointDataStore", recordingService.recorded.get(0).url);
+    }
+
+    /** A document which cannot be stored is recorded, and the crawl goes on with the others. */
+    @Test
+    @Timeout(value = 60, threadMode = ThreadMode.SEPARATE_THREAD)
+    public void test_aDocumentWhichCannotBeStoredDoesNotStopTheCrawl() {
+        final RecordingFailureUrlService recordingService = new RecordingFailureUrlService();
+        ComponentUtil.register(recordingService, FailureUrlService.class.getCanonicalName());
+
+        final CapturingIndexUpdateCallback callback = new CapturingIndexUpdateCallback() {
+            private boolean failed;
+
+            @Override
+            public void store(final DataStoreParams paramMap, final Map<String, Object> dataMap) {
+                if (!failed) {
+                    failed = true;
+                    throw new DataStoreException("URL field is null");
+                }
+                super.store(paramMap, dataMap);
+            }
+        };
+        final SharePointDataStore dataStore = new SharePointDataStore() {
+            @Override
+            protected SharePointCrawler createCrawler(final DataStoreParams paramMap) {
+                return new StubSharePointCrawler(List.of(cleanResult(), cleanResult()));
+            }
+        };
+        final DataStoreParams initParamMap = paramMapWithSession();
+        dataStore.store(dataConfig(), callback, initParamMap);
+
+        assertEquals(1, callback.documents.size());
+        assertEquals(1, recordingService.recorded.size());
+        assertEquals("stub", recordingService.recorded.get(0).url);
+        assertEquals("false", initParamMap.getAsString(DELETE_OLD_DOCS));
     }
 }
