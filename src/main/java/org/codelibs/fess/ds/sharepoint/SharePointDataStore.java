@@ -300,6 +300,8 @@ public class SharePointDataStore extends AbstractDataStore {
             final String scriptType = getScriptType(paramMap);
             boolean running = true;
             while (running && alive && crawler.hasCrawlTarget()) {
+                // FailureUrlService does not accept an empty URL: this stands until the target is known
+                String failureUrl = SharePointDataStore.class.getSimpleName();
                 try {
                     final Pair<Map<String, Object>, StatsKeyObject> result = crawler.doCrawl(dataConfig);
                     if (logger.isDebugEnabled()) {
@@ -309,6 +311,7 @@ public class SharePointDataStore extends AbstractDataStore {
                         final Map<String, Object> dataMap = new HashMap<>(defaultDataMap);
                         final Map<String, Object> resultMap = result.getFirst();
                         final StatsKeyObject statsKey = result.getSecond();
+                        failureUrl = statsKey.getId();
                         try {
                             // The crawl only contributes a role when SharePoint actually returned one.
                             // Without this guard a document with no SharePoint role overwrites the
@@ -391,7 +394,7 @@ public class SharePointDataStore extends AbstractDataStore {
                     // ("/sites/x/a.pdf"), while SharePointCrawler#doCrawl's generic catch passes
                     // the stats key's id, which is "<type>#<identifier>" - not a URL. See
                     // SharePointCrawler#storeFailureUrl for the full list of shapes.
-                    String url = "";
+                    String url = failureUrl;
                     if (target instanceof DataStoreCrawlingException dce) {
                         url = dce.getUrl();
                         if (dce.aborted()) {
@@ -403,13 +406,9 @@ public class SharePointDataStore extends AbstractDataStore {
                 } catch (final Throwable t) {
                     logger.warn("Crawling Access Exception: ", t);
                     failedTargets++;
-                    // Blank on purpose: this catch only sees exceptions that are not
-                    // CrawlingAccessException, which is the one type carrying a url - the
-                    // DataStoreCrawlingException doCrawl throws is a subclass of it and lands in
-                    // the catch above instead. Nothing left here identifies a crawl target, so the
-                    // admin UI shows this record with an empty URL column and the exception class
-                    // name plus the stack trace in the log are what identify it.
-                    ComponentUtil.getComponent(FailureUrlService.class).store(dataConfig, t.getClass().getCanonicalName(), "", t);
+                    // These exceptions carry no url, so the record names the crawl unit which produced
+                    // the document, or only this data store when doCrawl itself threw.
+                    ComponentUtil.getComponent(FailureUrlService.class).store(dataConfig, t.getClass().getCanonicalName(), failureUrl, t);
                 }
                 if (readInterval > 0) {
                     sleep(readInterval);
